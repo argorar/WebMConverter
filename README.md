@@ -233,6 +233,9 @@ Drag and drop two or more video files inside the application, select what do you
 
 ## Changelog
 
+#### Version 3.44.3
+* Fix playlist downloads saving only the first video to the selected path
+
 #### Version 3.44.2
 * Fix generation of output file to detect if exist when load the file [issue](https://github.com/argorar/WebMConverter/issues/115)
 * **Announcement** This project will be frozen and will not receive any further updates. LazyConverter for macOS will continue in development

@@ -17,6 +17,7 @@ namespace WebMConverter.Dialogs
 
         private readonly string _infile;
         private readonly string _options;
+        private readonly DownloadOutputTracker _outputTracker = new DownloadOutputTracker();
         private YoutubeDL _downloaderProcess;
 
         private Timer _timer;
@@ -48,21 +49,14 @@ namespace WebMConverter.Dialogs
             if (args.Data != null)
             {
                 boxOutput.Invoke((Action)(() => boxOutput.AppendText(Environment.NewLine + args.Data)));
+                _outputTracker.ProcessLine(args.Data);
 
                 if (DataContainsProgress(args.Data))
                 {
                     ParseAndUpdateProgress(args.Data);
-                    if(String.IsNullOrEmpty(Outfile))
-                        GetId(args.Data);
                 }
 
             }
-        }
-
-        private void GetId(string data)
-        {
-            if(data.Contains("Destination:"))
-                Outfile = data.Split('[').LastOrDefault().Split(']')[0];
         }
 
         // example youtube-dl line:
@@ -91,10 +85,14 @@ namespace WebMConverter.Dialogs
             boxOutput.AppendText($"{Environment.NewLine}Starting Process");
             _downloaderProcess = new YoutubeDL(null);
 
+            if (!string.IsNullOrWhiteSpace(OutputPath))
+                Directory.CreateDirectory(OutputPath);
+
+            string pathsArg = VideoDownload.BuildPathsArgument(OutputPath);
             if(_infile.Contains("youtu"))
-                _downloaderProcess.StartInfo.Arguments = $@"-f bestvideo+bestaudio  {_infile} {_options}";
+                _downloaderProcess.StartInfo.Arguments = $@"{pathsArg}-f bestvideo+bestaudio {_infile} {_options}";
             else
-                _downloaderProcess.StartInfo.Arguments = $@" {_infile}";
+                _downloaderProcess.StartInfo.Arguments = $@"{pathsArg}{_infile}";
 
             _downloaderProcess.ErrorDataReceived += ProcessOnErrorDataReceived;
             _downloaderProcess.OutputDataReceived += ProcessOnOutputDataReceived;
@@ -131,34 +129,11 @@ namespace WebMConverter.Dialogs
                 buttonLoad.Enabled = true;
                 buttonCancel.Enabled = true;
                 buttonCancel.Text = "Close";
-                MoveNewFile();
+                Outfile = _outputTracker.ResolveFirstDownloadedFile(OutputPath);
                 this.Activate();
             }
 
             _ended = true;
-        }
-
-        private void MoveNewFile()
-        {
-            if (String.IsNullOrEmpty(Outfile))
-                return;
-
-            string[] fileEntries = Directory.GetFiles(".");
-            foreach (string fileName in fileEntries) 
-            {
-                if (fileName.Contains(Outfile))
-                {
-                    Outfile = fileName;
-                    break;
-                }
-            }
-            string finalFile = Path.Combine(OutputPath, Outfile);
-            while (File.Exists(finalFile))
-            {
-                finalFile = Utility.IncreaseFileNumber(finalFile);
-            }
-            File.Move(Outfile, finalFile);
-            Outfile = Path.GetFileName(finalFile);
         }
 
         private void buttonCancel_Click(object sender, EventArgs e)
@@ -203,10 +178,7 @@ namespace WebMConverter.Dialogs
 
         internal string GetOutfile()
         {
-            if (String.IsNullOrEmpty(Outfile))
-                return String.Empty;
-
-            return Path.Combine(OutputPath, Outfile);
+            return VideoDownload.ResolveOutfilePath(Outfile, OutputPath);
         }
     }
 }

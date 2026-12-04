@@ -16,11 +16,13 @@ namespace WebMConverter.Dialogs
         public string OutputPath { get; set; }
 
         private readonly string _infile;
+        private readonly DownloadOutputTracker _outputTracker = new DownloadOutputTracker();
         private YoutubeDL _downloaderProcess;
 
         private Timer _timer;
         private bool _ended;
         private bool _panic;
+        private bool _isDownloading;
 
         private TaskbarManager taskbarManager;
 
@@ -47,21 +49,14 @@ namespace WebMConverter.Dialogs
             if (args.Data != null)
             {
                 boxOutput.Invoke((Action)(() => boxOutput.AppendText(Environment.NewLine + args.Data)));
+                _outputTracker.ProcessLine(args.Data);
 
                 if (DataContainsProgress(args.Data))
                 {
                     ParseAndUpdateProgress(args.Data);
-                    if(String.IsNullOrEmpty(Outfile))
-                        GetId(args.Data);
                 }
 
             }
-        }
-
-        private void GetId(string data)
-        {
-            if(data.Contains("Destination:"))
-                Outfile = data.Split('[').LastOrDefault().Split(']')[0];
         }
 
         // example youtube-dl line:
@@ -118,45 +113,29 @@ namespace WebMConverter.Dialogs
                 boxOutput.AppendText($"{Environment.NewLine}{Environment.NewLine}{Program.yt_dl} exited with exit code {_downloaderProcess.ExitCode}. That's usually bad.");
                 boxOutput.AppendText($"{Environment.NewLine}If you have no idea what went wrong, open an issue on Github and copy paste the output of this window there.");
                 pictureStatus.BackgroundImage = StatusImages.Images["Failure"];
+                buttonLoad.Enabled = _isDownloading;
                 buttonCancel.Enabled = true;
                 taskbarManager.SetProgressState(TaskbarProgressBarState.Error);
             }
             else
             {
-                if(!buttonLoad.Enabled)
+                if(!_isDownloading)
                     boxOutput.AppendText($"{Environment.NewLine}{Environment.NewLine}Process finished!");
                 else
                 {
                     boxOutput.AppendText($"{Environment.NewLine}{Environment.NewLine}Video downloaded succesfully!");
                     buttonLoad.Text = "Load";
+                    Outfile = _outputTracker.ResolveFirstDownloadedFile(OutputPath);
                 }
                     
                 pictureStatus.BackgroundImage = StatusImages.Images["Success"];
                 buttonLoad.Enabled = true;
                 buttonCancel.Enabled = true;
                 buttonCancel.Text = "Close";
-                MoveNewFile();
                 this.Activate();
             }
 
             _ended = true;
-        }
-
-        private void MoveNewFile()
-        {
-            if (String.IsNullOrEmpty(Outfile))
-                return;
-
-            string[] fileEntries = Directory.GetFiles(".");
-            foreach (string fileName in fileEntries) 
-            {
-                if (fileName.Contains(Outfile))
-                {
-                    Outfile = fileName;
-                    break;
-                }
-            }
-            File.Move(Outfile, Path.Combine(OutputPath, Outfile));
         }
 
         private void buttonCancel_Click(object sender, EventArgs e)
@@ -199,9 +178,21 @@ namespace WebMConverter.Dialogs
             }
             else if (buttonLoad.Text.Equals("Download") && !String.IsNullOrEmpty(txtFormatNumber.Text))
             {
+                _outputTracker.Reset();
+                Outfile = string.Empty;
+                _isDownloading = true;
+                _ended = false;
+                buttonLoad.Enabled = false;
+                buttonCancel.Text = "Cancel";
+                _downloaderProcess?.Dispose();
+
+                if (!string.IsNullOrWhiteSpace(OutputPath))
+                    Directory.CreateDirectory(OutputPath);
+
                 boxOutput.AppendText($"{Environment.NewLine}Starting Process");
                 _downloaderProcess = new YoutubeDL(null);
-                _downloaderProcess.StartInfo.Arguments = $@"-f {txtFormatNumber.Text}  {_infile}";
+                string pathsArg = VideoDownload.BuildPathsArgument(OutputPath);
+                _downloaderProcess.StartInfo.Arguments = $@"{pathsArg}-f {txtFormatNumber.Text} {_infile}";
                 _downloaderProcess.ErrorDataReceived += ProcessOnErrorDataReceived;
                 _downloaderProcess.OutputDataReceived += ProcessOnOutputDataReceived;
                 _downloaderProcess.Exited += (o, args) => boxOutput.Invoke((Action)(() =>
@@ -230,10 +221,7 @@ namespace WebMConverter.Dialogs
 
         internal string GetOutfile()
         {
-            if (String.IsNullOrEmpty(Outfile))
-                return String.Empty;
-
-            return OutputPath + Outfile.Substring(1);
+            return VideoDownload.ResolveOutfilePath(Outfile, OutputPath);
         }
     }
 }
