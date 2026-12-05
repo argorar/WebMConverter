@@ -117,6 +117,7 @@
     <Compile Include="Components\PreviewFrameRotate.Designer.cs">
       <DependentUpon>PreviewFrameRotate.cs</DependentUpon>
     </Compile>
+    <Compile Include="Components\RifeProcessor.cs" />
     <Compile Include="Components\Updater.cs">
       <SubType>Component</SubType>
     </Compile>
@@ -286,6 +287,7 @@
     <Compile Include="Objects\LoopFileNames.cs" />
     <Compile Include="Objects\PrivateGfycatsResponse.cs" />
     <Compile Include="Objects\ReleaseInfo.cs" />
+    <Compile Include="Objects\RifeOptions.cs" />
     <Compile Include="Objects\CropPoint.cs" />
     <Compile Include="Objects\SpeedPoint.cs" />
     <Compile Include="Objects\StabilizationData.cs" />

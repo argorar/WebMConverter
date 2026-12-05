@@ -185,6 +185,10 @@ namespace WebMConverter
             this.textPathDownloaded = new System.Windows.Forms.TextBox();
             this.buttonPathChange = new System.Windows.Forms.Button();
             this.lblPathDownload = new System.Windows.Forms.Label();
+            this.buttonRifeClear = new System.Windows.Forms.Button();
+            this.textPathRife = new System.Windows.Forms.TextBox();
+            this.buttonRifePathChange = new System.Windows.Forms.Button();
+            this.lblPathRife = new System.Windows.Forms.Label();
             this.labelMaintained = new System.Windows.Forms.Label();
             this.linkLabel1 = new System.Windows.Forms.LinkLabel();
             this.groupCaption = new System.Windows.Forms.GroupBox();
@@ -2357,6 +2361,10 @@ namespace WebMConverter
             groupBox1.Controls.Add(this.lblCRFConfiguration2);
             groupBox1.Controls.Add(this.label7);
             groupBox1.Controls.Add(this.lblCRFConfiguration);
+            groupBox1.Controls.Add(this.buttonRifeClear);
+            groupBox1.Controls.Add(this.textPathRife);
+            groupBox1.Controls.Add(this.buttonRifePathChange);
+            groupBox1.Controls.Add(this.lblPathRife);
             groupBox1.Controls.Add(this.textPathDownloaded);
             groupBox1.Controls.Add(this.buttonPathChange);
             groupBox1.Controls.Add(this.lblPathDownload);
@@ -2364,7 +2372,7 @@ namespace WebMConverter
             groupBox1.Margin = new System.Windows.Forms.Padding(4);
             groupBox1.Name = "groupBox1";
             groupBox1.Padding = new System.Windows.Forms.Padding(4);
-            groupBox1.Size = new System.Drawing.Size(1391, 174);
+            groupBox1.Size = new System.Drawing.Size(1391, 208);
             groupBox1.TabIndex = 6;
             groupBox1.TabStop = false;
             groupBox1.Text = "Configuration";
@@ -2372,7 +2380,7 @@ namespace WebMConverter
             // label5
             // 
             this.label5.AutoSize = true;
-            this.label5.Location = new System.Drawing.Point(867, 63);
+            this.label5.Location = new System.Drawing.Point(867, 97);
             this.label5.Name = "label5";
             this.label5.Size = new System.Drawing.Size(30, 16);
             this.label5.TabIndex = 15;
@@ -2380,7 +2388,7 @@ namespace WebMConverter
             // 
             // txtDefaultSizeLimit
             // 
-            this.txtDefaultSizeLimit.Location = new System.Drawing.Point(803, 58);
+            this.txtDefaultSizeLimit.Location = new System.Drawing.Point(803, 92);
             this.txtDefaultSizeLimit.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.txtDefaultSizeLimit.Name = "txtDefaultSizeLimit";
             this.txtDefaultSizeLimit.Size = new System.Drawing.Size(58, 22);
@@ -2391,7 +2399,7 @@ namespace WebMConverter
             // labelDefaultSizeLimit
             // 
             this.labelDefaultSizeLimit.AutoSize = true;
-            this.labelDefaultSizeLimit.Location = new System.Drawing.Point(697, 62);
+            this.labelDefaultSizeLimit.Location = new System.Drawing.Point(697, 96);
             this.labelDefaultSizeLimit.Name = "labelDefaultSizeLimit";
             this.labelDefaultSizeLimit.Size = new System.Drawing.Size(105, 16);
             this.labelDefaultSizeLimit.TabIndex = 13;
@@ -2400,7 +2408,7 @@ namespace WebMConverter
             // boxFixSubs
             // 
             this.boxFixSubs.AutoSize = true;
-            this.boxFixSubs.Location = new System.Drawing.Point(700, 142);
+            this.boxFixSubs.Location = new System.Drawing.Point(700, 176);
             this.boxFixSubs.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.boxFixSubs.Name = "boxFixSubs";
             this.boxFixSubs.Size = new System.Drawing.Size(210, 20);
@@ -2411,7 +2419,7 @@ namespace WebMConverter
             // boxDisableMetadata
             // 
             this.boxDisableMetadata.AutoSize = true;
-            this.boxDisableMetadata.Location = new System.Drawing.Point(700, 114);
+            this.boxDisableMetadata.Location = new System.Drawing.Point(700, 148);
             this.boxDisableMetadata.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.boxDisableMetadata.Name = "boxDisableMetadata";
             this.boxDisableMetadata.Size = new System.Drawing.Size(228, 20);
@@ -2423,7 +2431,7 @@ namespace WebMConverter
             // boxDisableExtractSubtitles
             // 
             this.boxDisableExtractSubtitles.AutoSize = true;
-            this.boxDisableExtractSubtitles.Location = new System.Drawing.Point(700, 91);
+            this.boxDisableExtractSubtitles.Location = new System.Drawing.Point(700, 125);
             this.boxDisableExtractSubtitles.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.boxDisableExtractSubtitles.Name = "boxDisableExtractSubtitles";
             this.boxDisableExtractSubtitles.Size = new System.Drawing.Size(330, 20);
@@ -2435,7 +2443,7 @@ namespace WebMConverter
             // boxDisableUpdates
             // 
             this.boxDisableUpdates.AutoSize = true;
-            this.boxDisableUpdates.Location = new System.Drawing.Point(12, 140);
+            this.boxDisableUpdates.Location = new System.Drawing.Point(12, 174);
             this.boxDisableUpdates.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.boxDisableUpdates.Name = "boxDisableUpdates";
             this.boxDisableUpdates.Size = new System.Drawing.Size(398, 20);
@@ -2447,7 +2455,7 @@ namespace WebMConverter
             // boxDownloadOptions
             // 
             this.boxDownloadOptions.AutoSize = true;
-            this.boxDownloadOptions.Location = new System.Drawing.Point(12, 114);
+            this.boxDownloadOptions.Location = new System.Drawing.Point(12, 148);
             this.boxDownloadOptions.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.boxDownloadOptions.Name = "boxDownloadOptions";
             this.boxDownloadOptions.Size = new System.Drawing.Size(350, 20);
@@ -2459,7 +2467,7 @@ namespace WebMConverter
             // boxDisablePop
             // 
             this.boxDisablePop.AutoSize = true;
-            this.boxDisablePop.Location = new System.Drawing.Point(12, 91);
+            this.boxDisablePop.Location = new System.Drawing.Point(12, 125);
             this.boxDisablePop.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.boxDisablePop.Name = "boxDisablePop";
             this.boxDisablePop.Size = new System.Drawing.Size(339, 20);
@@ -2481,7 +2489,7 @@ namespace WebMConverter
             // 
             // CRFother
             // 
-            this.CRFother.Location = new System.Drawing.Point(391, 62);
+            this.CRFother.Location = new System.Drawing.Point(391, 96);
             this.CRFother.Margin = new System.Windows.Forms.Padding(4);
             this.CRFother.Maximum = new decimal(new int[] {
             30,
@@ -2495,7 +2503,7 @@ namespace WebMConverter
             // 
             // CRF4k
             // 
-            this.CRF4k.Location = new System.Drawing.Point(215, 62);
+            this.CRF4k.Location = new System.Drawing.Point(215, 96);
             this.CRF4k.Margin = new System.Windows.Forms.Padding(4);
             this.CRF4k.Maximum = new decimal(new int[] {
             30,
@@ -2510,7 +2518,7 @@ namespace WebMConverter
             // lblCRFConfiguration2
             // 
             this.lblCRFConfiguration2.AutoSize = true;
-            this.lblCRFConfiguration2.Location = new System.Drawing.Point(277, 64);
+            this.lblCRFConfiguration2.Location = new System.Drawing.Point(277, 98);
             this.lblCRFConfiguration2.Name = "lblCRFConfiguration2";
             this.lblCRFConfiguration2.Size = new System.Drawing.Size(99, 16);
             this.lblCRFConfiguration2.TabIndex = 2;
@@ -2527,7 +2535,7 @@ namespace WebMConverter
             // lblCRFConfiguration
             // 
             this.lblCRFConfiguration.AutoSize = true;
-            this.lblCRFConfiguration.Location = new System.Drawing.Point(13, 63);
+            this.lblCRFConfiguration.Location = new System.Drawing.Point(13, 97);
             this.lblCRFConfiguration.Name = "lblCRFConfiguration";
             this.lblCRFConfiguration.Size = new System.Drawing.Size(181, 16);
             this.lblCRFConfiguration.TabIndex = 0;
@@ -2562,6 +2570,46 @@ namespace WebMConverter
             this.lblPathDownload.TabIndex = 0;
             this.lblPathDownload.Text = "Path downloaded videos:";
             // 
+            // buttonRifeClear
+            // 
+            this.buttonRifeClear.Location = new System.Drawing.Point(1293, 55);
+            this.buttonRifeClear.Margin = new System.Windows.Forms.Padding(4);
+            this.buttonRifeClear.Name = "buttonRifeClear";
+            this.buttonRifeClear.Size = new System.Drawing.Size(89, 28);
+            this.buttonRifeClear.TabIndex = 19;
+            this.buttonRifeClear.Text = "Clear";
+            this.buttonRifeClear.UseVisualStyleBackColor = true;
+            this.buttonRifeClear.Click += new System.EventHandler(this.buttonRifeClear_Click);
+            // 
+            // textPathRife
+            // 
+            this.textPathRife.Enabled = false;
+            this.textPathRife.Location = new System.Drawing.Point(184, 57);
+            this.textPathRife.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.textPathRife.Name = "textPathRife";
+            this.textPathRife.Size = new System.Drawing.Size(1004, 22);
+            this.textPathRife.TabIndex = 17;
+            // 
+            // buttonRifePathChange
+            // 
+            this.buttonRifePathChange.Location = new System.Drawing.Point(1197, 55);
+            this.buttonRifePathChange.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.buttonRifePathChange.Name = "buttonRifePathChange";
+            this.buttonRifePathChange.Size = new System.Drawing.Size(95, 28);
+            this.buttonRifePathChange.TabIndex = 18;
+            this.buttonRifePathChange.Text = "Change";
+            this.buttonRifePathChange.UseVisualStyleBackColor = true;
+            this.buttonRifePathChange.Click += new System.EventHandler(this.buttonRifePathChange_Click);
+            // 
+            // lblPathRife
+            // 
+            this.lblPathRife.AutoSize = true;
+            this.lblPathRife.Location = new System.Drawing.Point(11, 59);
+            this.lblPathRife.Name = "lblPathRife";
+            this.lblPathRife.Size = new System.Drawing.Size(113, 16);
+            this.lblPathRife.TabIndex = 16;
+            this.lblPathRife.Text = "Path RIFE folder:";
+            // 
             // labelMaintained
             // 
             this.labelMaintained.AutoSize = true;
@@ -2591,7 +2639,7 @@ namespace WebMConverter
             this.groupCaption.Controls.Add(this.buttonTextColor);
             this.groupCaption.Controls.Add(this.buttonFont);
             this.groupCaption.Controls.Add(this.label2);
-            this.groupCaption.Location = new System.Drawing.Point(5, 198);
+            this.groupCaption.Location = new System.Drawing.Point(5, 232);
             this.groupCaption.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.groupCaption.Name = "groupCaption";
             this.groupCaption.Padding = new System.Windows.Forms.Padding(3, 2, 3, 2);
@@ -3134,6 +3182,10 @@ namespace WebMConverter
         private System.Windows.Forms.Button buttonPathChange;
         private System.Windows.Forms.TextBox textPathDownloaded;
         private System.Windows.Forms.Label lblPathDownload;
+        private System.Windows.Forms.Button buttonRifeClear;
+        private System.Windows.Forms.TextBox textPathRife;
+        private System.Windows.Forms.Button buttonRifePathChange;
+        private System.Windows.Forms.Label lblPathRife;
         private System.Windows.Forms.LinkLabel linkLabel1;
         private System.Windows.Forms.Label labelMaintained;
         private System.Windows.Forms.ComboBox comboLevels;

@@ -10,6 +10,7 @@ using static WebMConverter.Utility;
 using System.Net;
 using System.Text;
 using Newtonsoft.Json;
+using WebMConverter.Components;
 using WebMConverter.Objects;
 using System.Threading.Tasks;
 
@@ -38,8 +39,10 @@ namespace WebMConverter.Dialogs
         private double _outduration;
         private bool _isloop;
         private TaskbarManager taskbarManager;
+        private readonly RifeOptions _rifeOptions;
+        private RifeProcessor _rifeProcessor;
 
-        public ConverterFFmepeg(string input, string[] args, string output)
+        public ConverterFFmepeg(string input, string[] args, string output, RifeOptions rifeOptions = null)
         {
             InitializeComponent();
 
@@ -54,8 +57,9 @@ namespace WebMConverter.Dialogs
             _infile = input;
             _outfile = output;
             _arguments = args;
+            _rifeOptions = rifeOptions;
             _needToPipe = Environment.Is64BitOperatingSystem;
-            if (!String.IsNullOrEmpty(_infile))
+            if (!String.IsNullOrEmpty(_infile) && _rifeOptions == null)
             {
                 for (var i = 0; i < args.Length; i++)
                     AddInputFileToArguments(ref args[i], i);
@@ -105,7 +109,7 @@ namespace WebMConverter.Dialogs
             if (m.Success)
             {
                 var time = TimeSpan.Parse(m.Value.Split('=')[1]); // happens to be the same format as TimeSpan so yay
-                var progress = Math.Abs((float)time.TotalSeconds / _induration); // sometimes the progress is negative, breaking the progressBar
+                var progress = _induration > 0 ? Math.Abs((float)(time.TotalSeconds / _induration)) : 0f; // sometimes the progress is negative, breaking the progressBar
                 progress = Math.Min(progress, 1); // sometimes progress becomes more than 100%, which breaks the progressBar
                 progressBar.InvokeIfRequired(() =>
                 {
@@ -139,7 +143,13 @@ namespace WebMConverter.Dialogs
                 argument = _arguments[0];
             }
 
-            _induration = ProbeDuration(_infile, true);
+            _induration = ProbeDuration(_infile, _rifeOptions == null);
+
+            if (_rifeOptions != null && !string.IsNullOrEmpty(_infile))
+            {
+                StartRifePipeline();
+                return;
+            }
 
             if (_twopass)
             {
@@ -156,6 +166,33 @@ namespace WebMConverter.Dialogs
                 boxOutput.AppendText($"Arguments: {argument}");
                 SinglePass(argument);
             }
+        }
+
+        private async void StartRifePipeline()
+        {
+            _rifeProcessor = new RifeProcessor();
+            await RifeProcessor.ExecuteForConverterAsync(
+                this,
+                _rifeProcessor,
+                _infile,
+                false,
+                _rifeOptions,
+                _induration,
+                _arguments,
+                _twopass,
+                boxOutput,
+                progressBar,
+                pictureStatus,
+                StatusImages,
+                buttonCancel,
+                taskbarManager,
+                () => _cancelTwopass,
+                () => _panic,
+                ParseAndUpdateProgress,
+                () => _needToPipe = false,
+                () => _ended = true,
+                MultiPass,
+                SinglePass);
         }
 
         void AddInputFileToArguments(ref string argument, int argumentNumber)
@@ -426,6 +463,7 @@ namespace WebMConverter.Dialogs
             buttonCancel.Text = "Close";
             buttonCancel.Enabled = true;
             _ended = true;
+            _rifeProcessor?.Cleanup();
 
             if (!Program.DisablePop)
                 this.Activate();
@@ -447,6 +485,8 @@ namespace WebMConverter.Dialogs
 
             if (!_ended || _panic) //Prevent stack overflow
             {
+                _rifeProcessor?.Cancel();
+
                 if (_ffmpegProcess != null && !_ffmpegProcess.HasExited)
                     _ffmpegProcess.Kill();
 
@@ -471,7 +511,8 @@ namespace WebMConverter.Dialogs
 
         private void ConverterForm_FormClosed(object sender, FormClosedEventArgs e)
         {
-            _ffmpegProcess.Dispose();
+            _rifeProcessor?.Cleanup();
+            _ffmpegProcess?.Dispose();
         }
 
         private void buttonPlay_Click(object sender, EventArgs e)

@@ -253,6 +253,9 @@ namespace WebMConverter
 
             if (!configuration.AppSettings.Settings.AllKeys.Contains("OnlyFFMPEG"))
                 configuration.AppSettings.Settings.Add("OnlyFFMPEG", "False");
+
+            if (!configuration.AppSettings.Settings.AllKeys.Contains("PathRife"))
+                configuration.AppSettings.Settings.Add("PathRife", "");
         }
 
         private void ToolTip()
@@ -264,6 +267,9 @@ namespace WebMConverter
             toolTip.SetToolTip(numericDelay, "Delay audio in your video, can be positive and negative. The value represent seconds");
             toolTip.SetToolTip(boxHQ, "Enables two-pass encoding and adds some extra encoding arguments, increasing output quality, but increases the time it takes to encode your file.");
             toolTip.SetToolTip(checkFFmpeg, "Fixes audio synchronization problems and duplicate frames");
+            toolTip.SetToolTip(textPathRife, "Folder containing the RIFE executable and the rife-v4.25 model folder");
+            toolTip.SetToolTip(buttonRifePathChange, "Select the folder where the RIFE executable is located");
+            toolTip.SetToolTip(buttonRifeClear, "Clear the selected RIFE folder");
         }
 
         private void CheckProccess()
@@ -347,6 +353,9 @@ namespace WebMConverter
 
             if (!String.IsNullOrEmpty(configuration.AppSettings.Settings["PathDownload"].Value))
                 textPathDownloaded.Text = configuration.AppSettings.Settings["PathDownload"].Value;
+
+            if (!String.IsNullOrEmpty(configuration.AppSettings.Settings["PathRife"].Value))
+                textPathRife.Text = configuration.AppSettings.Settings["PathRife"].Value;
 
             if (!String.IsNullOrEmpty(configuration.AppSettings.Settings["SizeLimit"].Value))
             {
@@ -2448,10 +2457,12 @@ namespace WebMConverter
             else
                 Program.Loop = null;
 
+            RifeOptions rifeOptions = IsRifeActive() ? BuildRifeOptions() : null;
+
             if (checkFFmpeg.Checked)
-                new ConverterFFmepeg(textBoxIn.Text, arguments.ToArray(), output).ShowDialog(this);
+                new ConverterFFmepeg(textBoxIn.Text, arguments.ToArray(), output, rifeOptions).ShowDialog(this);
             else
-                new ConverterDialog(avsFileName, arguments.ToArray(), output).ShowDialog(this);
+                new ConverterDialog(avsFileName, arguments.ToArray(), output, rifeOptions).ShowDialog(this);
         }
 
         string GenerateArguments()
@@ -2630,15 +2641,19 @@ namespace WebMConverter
 
             var framerate = string.Empty;
             var valueR = string.Empty;
-            bool hasValue = int.TryParse(boxFrameRate.Text, out int desiredFrame);
-            if (hasValue && desiredFrame > (int)(Program.VideoSource.NumberOfFrames / Program.VideoSource.LastTime))
+            bool hasValue = TryGetTargetFps(out double desiredFrame);
+            if (hasValue && !IsRifeConfigured())
             {
-                framerate = $"minterpolate=mi_mode=mci:me_mode=bidir:mc_mode=aobmc:vsbmc=1:fps={boxFrameRate.Text}";
-                listVF.Add(framerate);
-            }
-            else if (hasValue)
-            {
-                valueR = $" -r {boxFrameRate.Text}";
+                double originalFps = GetOriginalFps();
+                if (desiredFrame > (int)originalFps)
+                {
+                    framerate = $"minterpolate=mi_mode=mci:me_mode=bidir:mc_mode=aobmc:vsbmc=1:fps={boxFrameRate.Text.Trim().Replace(',', '.')}";
+                    listVF.Add(framerate);
+                }
+                else
+                {
+                    valueR = $" -r {boxFrameRate.Text.Trim().Replace(',', '.')}";
+                }
             }
 
             if (Filters.Rate != null && Filters.DynamicCrop != null)
@@ -2945,6 +2960,124 @@ namespace WebMConverter
                 textPathDownloaded.Text = dialog.SelectedPath;
                 UpdateConfiguration("PathDownload", dialog.SelectedPath);
             }
+        }
+
+        private void buttonRifePathChange_Click(object sender, EventArgs e)
+        {
+            using (var dialog = new FolderBrowserDialog())
+            {
+                dialog.RootFolder = Environment.SpecialFolder.MyComputer;
+                if (!string.IsNullOrWhiteSpace(textPathRife.Text) && Directory.Exists(textPathRife.Text))
+                    dialog.SelectedPath = textPathRife.Text;
+
+                if (dialog.ShowDialog(this) != DialogResult.OK || string.IsNullOrWhiteSpace(dialog.SelectedPath))
+                    return;
+
+                string exePath = FindRifeExecutable(dialog.SelectedPath);
+                string modelPath = exePath != null
+                    ? FindRifeModel(Path.GetDirectoryName(exePath))
+                    : FindRifeModel(dialog.SelectedPath);
+
+                if (exePath == null || modelPath == null)
+                {
+                    MessageBox.Show(
+                        $"Could not find the RIFE executable (rife-ncnn-vulkan.exe) and/or the 'rife-v4.25' folder inside:{Environment.NewLine}{dialog.SelectedPath}{Environment.NewLine}{Environment.NewLine}Make sure both the executable and the 'rife-v4.25' folder are located together before converting.",
+                        "Warning",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                }
+
+                textPathRife.Text = dialog.SelectedPath;
+                UpdateConfiguration("PathRife", dialog.SelectedPath);
+                UpdateArguments();
+            }
+        }
+
+        private void buttonRifeClear_Click(object sender, EventArgs e)
+        {
+            textPathRife.Text = string.Empty;
+            UpdateConfiguration("PathRife", string.Empty);
+            UpdateArguments();
+        }
+
+        private bool IsRifeConfigured() => !string.IsNullOrWhiteSpace(textPathRife.Text);
+
+        private bool IsRifeActive() => IsRifeConfigured() && TryGetTargetFps(out _);
+
+        private bool TryGetTargetFps(out double targetFps)
+        {
+            targetFps = 0;
+            if (string.IsNullOrWhiteSpace(boxFrameRate.Text))
+                return false;
+
+            string normalized = boxFrameRate.Text.Trim().Replace(',', '.');
+            if (!double.TryParse(normalized, NumberStyles.Float, CultureInfo.InvariantCulture, out targetFps) || targetFps < 0)
+                throw new ArgumentException("Invalid target FPS!");
+
+            return targetFps > 0;
+        }
+
+        private double GetOriginalFps()
+        {
+            if (Program.VideoSource != null && Program.VideoSource.LastTime > 0)
+                return Program.VideoSource.NumberOfFrames / Program.VideoSource.LastTime;
+
+            return 0;
+        }
+
+        private static string FindRifeExecutable(string folder)
+        {
+            if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
+                return null;
+
+            string[] preferredNames = { "rife-ncnn-vulkan.exe", "rife.exe" };
+            foreach (string name in preferredNames)
+            {
+                string candidate = Path.Combine(folder, name);
+                if (File.Exists(candidate))
+                    return candidate;
+            }
+
+            return Directory.GetFiles(folder, "rife*.exe").FirstOrDefault();
+        }
+
+        private static string FindRifeModel(string executableDirectory)
+        {
+            if (string.IsNullOrWhiteSpace(executableDirectory) || !Directory.Exists(executableDirectory))
+                return null;
+
+            string siblingModel = Path.Combine(executableDirectory, "rife-v4.25");
+            if (Directory.Exists(siblingModel))
+                return siblingModel;
+
+            return null;
+        }
+
+        private RifeOptions BuildRifeOptions()
+        {
+            string folder = textPathRife.Text.Trim();
+            if (!Directory.Exists(folder))
+                throw new Exception($"The configured RIFE folder does not exist:{Environment.NewLine}{folder}");
+
+            string exePath = FindRifeExecutable(folder);
+            if (string.IsNullOrEmpty(exePath))
+                throw new Exception($"RIFE executable (rife-ncnn-vulkan.exe) was not found in:{Environment.NewLine}{folder}");
+
+            string exeDir = Path.GetDirectoryName(exePath);
+            string modelPath = FindRifeModel(exeDir);
+            if (string.IsNullOrEmpty(modelPath))
+                throw new Exception($"Model folder 'rife-v4.25' was not found next to the RIFE executable in:{Environment.NewLine}{exeDir}");
+
+            if (!TryGetTargetFps(out double targetFps))
+                throw new Exception("Invalid target FPS value for RIFE interpolation.");
+
+            return new RifeOptions
+            {
+                ExecutablePath = exePath,
+                ModelPath = modelPath,
+                TargetFps = targetFps,
+                IncludeAudio = boxAudio.Checked
+            };
         }
 
         private String VideoPathDialog()
