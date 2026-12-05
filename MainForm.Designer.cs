@@ -101,6 +101,7 @@ namespace WebMConverter
             this.buttonSubtitle = new System.Windows.Forms.ToolStripButton();
             this.buttonReverse = new System.Windows.Forms.ToolStripButton();
             this.buttonOverlay = new System.Windows.Forms.ToolStripButton();
+            this.buttonBlur = new System.Windows.Forms.ToolStripButton();
             this.buttonCaption = new System.Windows.Forms.ToolStripButton();
             this.boxAdvancedScripting = new System.Windows.Forms.ToolStripButton();
             this.buttonExportProcessing = new System.Windows.Forms.ToolStripButton();
@@ -530,6 +531,7 @@ namespace WebMConverter
             this.buttonSubtitle,
             this.buttonReverse,
             this.buttonOverlay,
+            this.buttonBlur,
             this.buttonCaption,
             this.boxAdvancedScripting,
             this.buttonExportProcessing,
@@ -630,6 +632,18 @@ namespace WebMConverter
             this.buttonOverlay.Click += new System.EventHandler(this.buttonOverlay_Click);
             this.buttonOverlay.MouseEnter += new System.EventHandler(this.ToolStripItemTooltip);
             this.buttonOverlay.MouseLeave += new System.EventHandler(this.clearToolTip);
+            // 
+            // buttonBlur
+            // 
+            this.buttonBlur.AccessibleDescription = "Blur rectangular areas of your video (e.g. chat boxes or usernames).";
+            this.buttonBlur.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+            this.buttonBlur.Enabled = false;
+            this.buttonBlur.Name = "buttonBlur";
+            this.buttonBlur.Size = new System.Drawing.Size(44, 24);
+            this.buttonBlur.Text = "Blur";
+            this.buttonBlur.Click += new System.EventHandler(this.buttonBlur_Click);
+            this.buttonBlur.MouseEnter += new System.EventHandler(this.ToolStripItemTooltip);
+            this.buttonBlur.MouseLeave += new System.EventHandler(this.clearToolTip);
             // 
             // buttonCaption
             // 
@@ -3139,6 +3153,7 @@ namespace WebMConverter
         private System.Windows.Forms.ToolStripSplitButton buttonTrim;
         private System.Windows.Forms.ToolStripMenuItem buttonMultipleTrim;
         private System.Windows.Forms.ToolStripButton buttonCaption;
+        private System.Windows.Forms.ToolStripButton buttonBlur;
         private System.Windows.Forms.ToolStripButton buttonOverlay;
         private System.Windows.Forms.CheckBox boxAudio;
         private System.Windows.Forms.Button buttonBrowseIn;

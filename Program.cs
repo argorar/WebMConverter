@@ -16,6 +16,7 @@ namespace WebMConverter
     static class Filters
     {
         internal static CaptionFilter Caption { get; set; }
+        internal static BlurFilter Blur { get; set; }
         internal static CropFilter Crop { get; set; }
         internal static DynamicCropFilter DynamicCrop { get; set; }
         internal static DeinterlaceFilter Deinterlace { get; set; }
@@ -37,6 +38,7 @@ namespace WebMConverter
         internal static void ResetFilters()
         {
             Caption = null;
+            Blur = null;
             Crop = null;
             DynamicCrop = null;
             Deinterlace = null;

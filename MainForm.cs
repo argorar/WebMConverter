@@ -159,6 +159,7 @@ namespace WebMConverter
             cache = new ConcurrentDictionary<int, Bitmap>(MAX_PROCESS, MAX_CAPACITY);
             aspectRatio = AspectRatio.None;
             InitializeComponent();
+            imageListFilters.Images.Add("Blur", CreateBlurFilterIcon(imageListFilters.ImageSize));
             this.KeyPreview = true;
             taskbarManager = TaskbarManager.Instance;
             CheckAppSettings();
@@ -901,6 +902,20 @@ namespace WebMConverter
 
         #region tabProcessing
 
+        void buttonBlur_Click(object sender, EventArgs e)
+        {
+            using (var form = new BlurForm())
+            {
+                if (form.ShowDialog(this) == DialogResult.OK)
+                {
+                    Filters.Blur = form.GeneratedFilter;
+                    listViewProcessingScript.Items.Add("Blur", "Blur");
+                    (sender as ToolStripItem).Enabled = false;
+                    UpdateArguments(sender, e);
+                }
+            }
+        }
+
         void buttonCaption_Click(object sender, EventArgs e)
         {
             using (var form = new CaptionForm())
@@ -1071,6 +1086,7 @@ namespace WebMConverter
                         Filters.Resize = form.GeneratedFilter;
                         listViewProcessingScript.Items.Add("Resize", "resize");
                         SetSlices();
+                        UpdateArguments(sender, e);
                         (sender as ToolStripItem).Enabled = false;
                     }
                 }
@@ -1179,6 +1195,7 @@ namespace WebMConverter
 
         void toolStripFilterButtonsEnabled(bool enabled)
         {
+            buttonBlur.Enabled =
             buttonCaption.Enabled =
             buttonCrop.Enabled =
             buttonDub.Enabled =
@@ -1210,6 +1227,9 @@ namespace WebMConverter
         {
             switch ((sender as ListView).FocusedItem.Text)
             {
+                case "Blur":
+                    EditBlurFilter(sender, e);
+                    break;
                 case "Caption":
                     using (var form = new CaptionForm(Filters.Caption))
                     {
@@ -1265,6 +1285,7 @@ namespace WebMConverter
                         {
                             Filters.Resize = form.GeneratedFilter;
                             SetSlices();
+                            UpdateArguments(sender, e);
                         }
                     }
                     break;
@@ -1357,9 +1378,15 @@ namespace WebMConverter
             listViewProcessingScript.Items.Remove(filterListViewItem);
             switch (filterListViewItem.Text)
             {
+                case "Blur":
+                    Filters.Blur = null;
+                    buttonBlur.Enabled = true;
+                    UpdateArguments();
+                    break;
                 case "Caption":
                     Filters.Caption = null;
-                    buttonCaption.Enabled = true;
+                    buttonBlur.Enabled =
+            buttonCaption.Enabled = true;
                     break;
                 case "Crop":
                     Filters.Crop = null;
@@ -1401,6 +1428,7 @@ namespace WebMConverter
                     Filters.Resize = null;
                     buttonResize.Enabled = true;
                     SetSlices();
+                    UpdateArguments();
                     break;
                 case "Rotate":
                     Filters.Rotate = null;
@@ -1417,7 +1445,7 @@ namespace WebMConverter
                 case "Trim":
                     Filters.Trim = null;
                     buttonTrim.Enabled = true;
-                    GenerateArguments();
+                    UpdateArguments();
                     break;
                 case "Dynamic":
                     Filters.Dynamic = null;
@@ -2347,6 +2375,13 @@ namespace WebMConverter
             if (!String.IsNullOrEmpty(levels))
                 listVF.Add(levels);
 
+            if (Filters.Blur != null)
+            {
+                string blurFilter = Filters.Blur.ToFFmpeg(GetBlurExecutionContext(isPreview: true));
+                if (!string.IsNullOrEmpty(blurFilter))
+                    listVF.Add(blurFilter);
+            }
+
             if (Filters.Rotate != null)
                 listVF.Add(Filters.Rotate.ToString());
 
@@ -2629,6 +2664,12 @@ namespace WebMConverter
 
             if (checkFFmpeg.Checked)
                 listVF = AddFFmpegFilters(listVF);
+            else if (Filters.Blur != null)
+            {
+                string blurFilter = Filters.Blur.ToFFmpeg(GetBlurExecutionContext(isPreview: false));
+                if (!string.IsNullOrEmpty(blurFilter))
+                    listVF.Add(blurFilter);
+            }
 
             if (Filters.DynamicCrop != null)
                 listVF.Add(Filters.DynamicCrop.ToString());
@@ -2669,6 +2710,13 @@ namespace WebMConverter
             if (!String.IsNullOrEmpty(textBoxdB.Text) && boxAudio.Checked)
                 audioFilter = $" -filter:a \"volume={textBoxdB.Text}dB\" ";
 
+            if (Filters.Blur != null)
+            {
+                string blurFilter = Filters.Blur.ToFFmpeg(GetBlurExecutionContext(isPreview: true));
+                if (!string.IsNullOrEmpty(blurFilter))
+                    listVF.Add(blurFilter);
+            }
+
             if (Filters.Rotate != null)
                 listVF.Add(Filters.Rotate.ToString());
 
@@ -2683,16 +2731,76 @@ namespace WebMConverter
 
         private List<string> AddFFmpegFilters(List<string> listVF)
         {
-            if(Filters.Trim != null)
+            if (Filters.Trim != null)
                 listVF.Add(Filters.Trim.FFmpeg());
 
-            if(Filters.Crop != null)
+            if (Filters.Blur != null)
+            {
+                string blurFilter = Filters.Blur.ToFFmpeg(GetBlurExecutionContext(isPreview: false));
+                if (!string.IsNullOrEmpty(blurFilter))
+                    listVF.Add(blurFilter);
+            }
+
+            if (Filters.Crop != null)
                 listVF.Add(Filters.Crop.FFmpeg());
 
-            if(Filters.Resize != null)
+            if (Filters.Resize != null)
                 listVF.Add(Filters.Resize.FFmpeg());
 
             return listVF;
+        }
+
+        private BlurExecutionContext GetBlurExecutionContext(bool isPreview)
+        {
+            return new BlurExecutionContext
+            {
+                IsAvisynthPipeline = isPreview || !checkFFmpeg.Checked,
+                RawResolution = Program.Resolution,
+                Crop = Filters.Crop,
+                Resize = Filters.Resize,
+                Trim = Filters.Trim,
+                MultipleTrim = Filters.MultipleTrim,
+                FixSubs = boxFixSubs.Checked,
+                IsCropBarsActive = Filters.CropBarsFilter != null
+            };
+        }
+
+        private static Bitmap CreateBlurFilterIcon(Size size)
+        {
+            int w = Math.Max(16, size.Width);
+            int h = Math.Max(16, size.Height);
+            var bmp = new Bitmap(w, h);
+            using (Graphics g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                g.Clear(Color.Transparent);
+
+                int pad = Math.Max(2, w / 8);
+                var outer = new Rectangle(pad, pad, w - pad * 2, h - pad * 2);
+                using (var bg = new SolidBrush(Color.FromArgb(40, 70, 130, 180)))
+                using (var border = new Pen(Color.SteelBlue, Math.Max(1.5f, w / 16f)))
+                {
+                    g.FillRectangle(bg, outer);
+                    g.DrawRectangle(border, outer);
+                }
+
+                int cols = 4;
+                int rows = 4;
+                float cellW = (outer.Width - 4f) / cols;
+                float cellH = (outer.Height - 4f) / rows;
+                for (int r = 0; r < rows; r++)
+                {
+                    for (int c = 0; c < cols; c++)
+                    {
+                        int alpha = ((r + c) % 2 == 0) ? 185 : 95;
+                        using (var cellBrush = new SolidBrush(Color.FromArgb(alpha, Color.DodgerBlue)))
+                        {
+                            g.FillRectangle(cellBrush, outer.X + 2 + c * cellW, outer.Y + 2 + r * cellH, Math.Max(1f, cellW - 0.5f), Math.Max(1f, cellH - 0.5f));
+                        }
+                    }
+                }
+            }
+            return bmp;
         }
 
         /// <summary>
@@ -3150,6 +3258,13 @@ namespace WebMConverter
                     else
                         EditMultiTrimFilter(sender, e);
                 }
+                if (e.Alt && !e.Shift && e.KeyCode == Keys.B)
+                {
+                    if (Filters.Blur == null)
+                        buttonBlur_Click(buttonBlur, e);
+                    else
+                        EditBlurFilter(sender, e);
+                }
                 if (e.Alt && !e.Shift && e.KeyCode == Keys.C)
                 {
                     if (Filters.Crop == null)
@@ -3192,6 +3307,18 @@ namespace WebMConverter
                 if (form.ShowDialog(this) == DialogResult.OK)
                 {
                     Filters.MultipleTrim = form.GeneratedFilter;
+                    UpdateArguments(sender, e);
+                }
+            }
+        }
+
+        private void EditBlurFilter(object sender, EventArgs e)
+        {
+            using (var form = new BlurForm(Filters.Blur))
+            {
+                if (form.ShowDialog(this) == DialogResult.OK)
+                {
+                    Filters.Blur = form.GeneratedFilter;
                     UpdateArguments(sender, e);
                 }
             }
@@ -3502,6 +3629,7 @@ namespace WebMConverter
         private void UpdateFilters(bool value)
         {
             buttonFade.Enabled = value;
+            buttonBlur.Enabled =
             buttonCaption.Enabled = value;
             buttonSubtitle.Enabled = value;
             buttonReverse.Enabled = value;
