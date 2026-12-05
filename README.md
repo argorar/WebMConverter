@@ -1,13 +1,13 @@
 # WebM for Lazys
 
-[!\[Codacy Badge](https://app.codacy.com/project/badge/Grade/ab09accc7a9c478badac99fed7ca52cf)](https://www.codacy.com/gh/argorar/WebMConverter/dashboard?utm_source=github.com&utm_medium=referral&utm_content=argorar/WebMConverter&utm_campaign=Badge_Grade)
-[!\[License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-\[!\[Downloads](https://img.shields.io/github/downloads/argorar/WebMConverter/total.svg)]()
-\[!\[CodeLines](https://tokei.rs/b1/github/argorar/WebMConverter)]()
+[![Codacy Badge](https://app.codacy.com/project/badge/Grade/ab09accc7a9c478badac99fed7ca52cf)](https://www.codacy.com/gh/argorar/WebMConverter/dashboard?utm_source=github.com&utm_medium=referral&utm_content=argorar/WebMConverter&utm_campaign=Badge_Grade)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Downloads](https://img.shields.io/github/downloads/argorar/WebMConverter/total.svg)]()
+[![CodeLines](https://tokei.rs/b1/github/argorar/WebMConverter)]()
 
 Don't forget to give a star in Github. If you want to support this project [https://paypal.me/argorar](https://paypal.me/argorar).
 
-<a href='https://ko-fi.com/argorar' target='\_blank'><img height='35' style='border:0px;height:46px;' src='https://az743702.vo.msecnd.net/cdn/kofi3.png?v=0' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
+<a href='https://ko-fi.com/argorar' target='_blank'><img height='35' style='border:0px;height:46px;' src='https://az743702.vo.msecnd.net/cdn/kofi3.png?v=0' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
 
 A wrapper around ffmpeg and AviSynth made for converting videos to WebM without having to use the command line, fork of [this project](https://gitgud.io/nixx/WebMConverter#webm-for-retards-).
 
@@ -44,7 +44,7 @@ For more information about WebM, see the [FAQ](https://www.webmproject.org/about
 
 Get the last update with just one click.
 
-!\[update](img/update.JPG)
+![update](img/update.JPG)
 
 ## What can i do?
 
@@ -58,21 +58,21 @@ Paste the url of the video you want and press enter, the download will start. Yo
 * You can choose the default path for all your new videos
 * Load the new video in the app with just one click
 
-!\[download](img/download.JPG)
+![download](img/download.JPG)
 
 Disable option in *general* tab to select manually the format do you want.
 
-!\[format](img/format.png)
+![format](img/format.png)
 
-To download just a part from a youtube video add `@\*start-end` e.g.
-`https://www.youtube.com/watch?v=\_gbUT3AOg@\*5:35-5:45`
+To download just a part from a youtube video add `@*start-end` e.g.
+`https://www.youtube.com/watch?v=_gbUT3AOg@*5:35-5:45`
 
 ### Trim
 
 Trim precisely the length, with a simple interface. You can do multiple trims if you need.
 **Go to..** the exact frame or time you want to start the trim, also save the current frame to source path.
 
-!\[trim](img/trim.JPG)
+![trim](img/trim.JPG)
 
 Click over trim timestamp start or end, preview will jump to the specific frame.
 
@@ -87,7 +87,7 @@ Just move the edges with the mouse or use the keyboard.
 * `Ctrl + Row Keys` to resize keeping aspect ratio
 * You can use mouse wheel over time line to change of frame
 
-!\[crop](img/crop.JPG)
+![crop](img/crop.JPG)
 
 ### Dynamic Crop
 
@@ -95,10 +95,10 @@ Follow an object on the canvas easly. Steps for a correct workflow:
 
 1. Use trim to define the clip lenght (optional)
 2. Open Crop filter and select `Dynamic Crop`. When it is actived will be green which means that each movement will be registered
-!\[dynamicCrop](img/dynamicCrop.png)
+![dynamicCrop](img/dynamicCrop.png)
 3. Define the crop size. **Even numbers are required**
-!\[new resolution](img/newResolution.png)
-!\[set dimensions](img/setDimensions.png)
+![new resolution](img/newResolution.png)
+![set dimensions](img/setDimensions.png)
 
 
 
@@ -157,19 +157,19 @@ an)
 
 Make grid videos to compare or shared different views. You can choose between horizontal or vertical. It requires that both videos share codecs, dimensions, length. Output file is in same path as video #1. Above you can find an example.
 
-!\[grid](img/grid.png)
+![grid](img/grid.png)
 
 ### Filter
 
 If your video looks dark, you can try with some pre-set filters. Now you can create your own filter using *Advanced* option, change gamma, contrast and saturation.
 
-!\[filter](img/light.JPG)
+![filter](img/light.JPG)
 
 ### Caption
 
 Add text, change font, size, position, also set when it start and end.
 
-!\[caption](img/caption.JPG)
+![caption](img/caption.JPG)
 
 ### Blur
 
@@ -196,7 +196,7 @@ Interpolate your video to a higher frame rate (e.g. 60 or 120 FPS) using **rife-
 
 Rotate your video to any direction with just one click.
 
-!\[rotate](img/rotate.JPG)
+![rotate](img/rotate.JPG)
 
 ### Loop
 
@@ -223,7 +223,7 @@ Drag and drop two or more video files inside the application, select what do you
 * For merge: *The group of videos must have the same encodes / dimensions*.
 * For convert: *The current settings will be apply to all video files*
 
-!\[options](img/options.png)
+![options](img/options.png)
 
 ### There is More that you can do
 
@@ -364,7 +364,7 @@ Drag and drop two or more video files inside the application, select what do you
 #### Version 3.36.0
 
 * Add option after convert *Create another*, this will change the output file to -2, -3,.., -n
-* Fix filenames when you download many clips from the same file using @\* introduced in 3.32.0
+* Fix filenames when you download many clips from the same file using @* introduced in 3.32.0
 
 Special thanks to this month supporters:
 
@@ -374,7 +374,7 @@ Special thanks to this month supporters:
 
 To see more [changelog](CHANGELOG.md).
 
-<a href='https://ko-fi.com/argorar' target='\_blank'><img height='35' style='border:0px;height:46px;' src='https://az743702.vo.msecnd.net/cdn/kofi3.png?v=0' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
+<a href='https://ko-fi.com/argorar' target='_blank'><img height='35' style='border:0px;height:46px;' src='https://az743702.vo.msecnd.net/cdn/kofi3.png?v=0' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
 
 ## License
 
