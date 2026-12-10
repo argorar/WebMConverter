@@ -260,6 +260,10 @@ Drag and drop two or more video files inside the application, select what do you
 
 ## Changelog
 
+#### Version 3.45.1
+
+* Add new options to convert MP4 using hardware acceleration to AMD [request](https://github.com/argorar/WebMConverter/issues/117)
+
 #### Version 3.45.0
 
 * Add [Blur](#blur) filter to blur multiple rectangular areas of the video with live preview, adjustable strength, and optional frame range [request](https://github.com/argorar/WebMConverter/issues/105)

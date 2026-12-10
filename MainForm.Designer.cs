@@ -1354,7 +1354,9 @@ namespace WebMConverter
             "H.264",
             "H.265",
             "H.264 with Hardware Acceleration (no HDR10)",
-            "H.265 with Hardware Acceleration"});
+            "H.265 with Hardware Acceleration",
+            "H.264 with AMD Hardware Acceleration (no HDR10)",
+            "H.265 with AMD Hardware Acceleration (no HDR10)"});
             this.mp4Box.Location = new System.Drawing.Point(940, 4);
             this.mp4Box.Margin = new System.Windows.Forms.Padding(4);
             this.mp4Box.Name = "mp4Box";

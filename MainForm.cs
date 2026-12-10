@@ -86,6 +86,7 @@ namespace WebMConverter
         /// {2} is qmax
         /// </summary>
         private const string VariableVideoArguments = " -qmin {0} -crf {1} -qmax {2} -qcomp 1 -b:v 0";
+        private const string VariableVideoArgumentsAmf = " -rc cqp -qp_i {0} -qp_p {0}";
         /// <summary>
         /// {0} is audio quality scale
         /// </summary>
@@ -364,7 +365,13 @@ namespace WebMConverter
                 boxLimit.Text = configuration.AppSettings.Settings["SizeLimit"].Value;
             }
 
-            mp4Box.SelectedIndex = int.Parse(configuration.AppSettings.Settings["MP4Codec"].Value);
+            int mp4CodecIndex;
+            if (!int.TryParse(configuration.AppSettings.Settings["MP4Codec"].Value, out mp4CodecIndex) ||
+                mp4CodecIndex < 0 || mp4CodecIndex >= mp4Box.Items.Count)
+            {
+                mp4CodecIndex = 0;
+            }
+            mp4Box.SelectedIndex = mp4CodecIndex;
             boxDefaultText.Text = configuration.AppSettings.Settings["Text"].Value;
             CRF4k.Value = Decimal.Parse(configuration.AppSettings.Settings["CRF4k"].Value);
             CRFother.Value = Decimal.Parse(configuration.AppSettings.Settings["CRFother"].Value);
@@ -500,7 +507,7 @@ namespace WebMConverter
                 string output = $"{ directory }\\{ auxName}-converted.{ format}";
                 string optionsWithInput = $@" -i ""{file}"" {options}";
 
-                if (!boxHQ.Checked || (checkMP4.Checked && mp4Box.SelectedIndex == 0))
+                if (!ShouldUseTwoPass())
                     arguments.Add(string.Format(Template, output, optionsWithInput, "", format));
                 else
                 {
@@ -2446,7 +2453,7 @@ namespace WebMConverter
             string tempName = String.Empty;
 
             List<string> arguments = new List<string>();
-            if (!boxHQ.Checked || (checkMP4.Checked && mp4Box.SelectedIndex == ((int)Mp4Codec.H264)))
+            if (!ShouldUseTwoPass())
                 arguments.Add(string.Format(Template, output, options, "", format));
             else
             {
@@ -2570,17 +2577,29 @@ namespace WebMConverter
             }
             else if (encodingMode == EncodingMode.Variable)
             {
-                var qmin = Math.Max(0, (int)(numericCrf.Value - numericCrfTolerance.Value));
-                var qmax = Math.Min(63, (int)(numericCrf.Value + numericCrfTolerance.Value));
+                if (IsAmfCodecSelected())
+                {
+                    var qp = Math.Max(0, Math.Min(51, (int)numericCrf.Value));
+                    qualityarguments = string.Format(VariableVideoArgumentsAmf, qp);
+                }
+                else
+                {
+                    var qmin = Math.Max(0, (int)(numericCrf.Value - numericCrfTolerance.Value));
+                    var qmax = Math.Min(63, (int)(numericCrf.Value + numericCrfTolerance.Value));
 
-                qualityarguments = string.Format(VariableVideoArguments, qmin, numericCrf.Value, qmax);
-                if (boxAudio.Checked & !boxNGOV.Checked) // only for vorbis
+                    qualityarguments = string.Format(VariableVideoArguments, qmin, numericCrf.Value, qmax);
+                }
+
+                if (boxAudio.Checked && !boxNGOV.Checked && !checkMP4.Checked) // only for vorbis
                     qualityarguments += string.Format(VariableAudioArguments, numericAudioQuality.Value);
             }
 
             var pixelFormat = checkBoxAlpha.Checked && checkBoxAlpha.Enabled ? "yuva420p" : "yuv420p";
-            pixelFormat = hdr10 && mp4Box.SelectedIndex == ((int)Mp4Codec.Hevc_nvenc) ? "p010le" : pixelFormat;
-            pixelFormat = hdr10 && mp4Box.SelectedIndex != ((int)Mp4Codec.Hevc_nvenc) ? "yuv420p10le" : pixelFormat;
+            if (!IsAmfCodecSelected())
+            {
+                pixelFormat = hdr10 && mp4Box.SelectedIndex == ((int)Mp4Codec.Hevc_nvenc) ? "p010le" : pixelFormat;
+                pixelFormat = hdr10 && mp4Box.SelectedIndex != ((int)Mp4Codec.Hevc_nvenc) ? "yuv420p10le" : pixelFormat;
+            }
 
             var threads = trackThreads.Value;
             var slices = GetSlices();
@@ -2589,9 +2608,16 @@ namespace WebMConverter
             if (!string.IsNullOrWhiteSpace(boxTitle.Text))
                 metadataTitle = string.Format(@" -metadata title=""{0}""", boxTitle.Text.Replace("\"", "\\\""));
 
-            var hq = boxHQ.Checked && !checkMP4.Checked ? @" -lag-in-frames 16 -auto-alt-ref 1" : string.Empty;
+            var hq = string.Empty;
+            if (boxHQ.Checked)
+            {
+                if (!checkMP4.Checked)
+                    hq = @" -lag-in-frames 16 -auto-alt-ref 1";
+                else if (IsAmfCodecSelected())
+                    hq = @" -quality quality";
+            }
 
-            var vcodec = boxNGOV.Checked ? @"libvpx-vp9" : @"libvpx";
+            var vcodec = GetSelectedVideoCodec();
 
             var colorSpace = bt601 ? "bt470bg" : "bt709";
 
@@ -2616,15 +2642,6 @@ namespace WebMConverter
 
             if (checkFFmpeg.Checked && Filters.Trim != null)
                 extraArguments = extraArguments + $" -ss {Filters.Trim.FFmpegSS()}";
-
-            if (checkMP4.Checked && mp4Box.SelectedIndex == ((int)Mp4Codec.Hevc_nvenc))
-                vcodec = @"hevc_nvenc";
-            else if (checkMP4.Checked && mp4Box.SelectedIndex == ((int)Mp4Codec.H264_nvenc))
-                vcodec = @"h264_nvenc";
-            else if (checkMP4.Checked && mp4Box.SelectedIndex == ((int)Mp4Codec.H265))
-                vcodec = @"libx265";
-            else if (checkMP4.Checked && mp4Box.SelectedIndex == ((int)Mp4Codec.H264))
-                vcodec = @"libx264";
 
             string webmAcodec = (boxNGOV.Checked ? @"libopus" : @"libvorbis");
             var acodec = checkMP4.Checked ? @"aac" : webmAcodec;
@@ -3607,6 +3624,49 @@ namespace WebMConverter
         private void txtDefaultSizeLimit_TextChanged(object sender, EventArgs e)
         {
             UpdateConfiguration("SizeLimit", txtDefaultSizeLimit.Text);
+        }
+
+        private bool IsAmfCodecSelected()
+        {
+            return checkMP4.Checked &&
+                   (mp4Box.SelectedIndex == (int)Mp4Codec.H264_amf ||
+                    mp4Box.SelectedIndex == (int)Mp4Codec.Hevc_amf);
+        }
+
+        private bool ShouldUseTwoPass()
+        {
+            if (!boxHQ.Checked)
+                return false;
+
+            if (!checkMP4.Checked)
+                return true;
+
+            // libx264 and AMD AMF encoders use single-pass encoding.
+            return mp4Box.SelectedIndex != (int)Mp4Codec.H264 && !IsAmfCodecSelected();
+        }
+
+        private string GetSelectedVideoCodec()
+        {
+            if (!checkMP4.Checked)
+                return boxNGOV.Checked ? @"libvpx-vp9" : @"libvpx";
+
+            switch ((Mp4Codec)mp4Box.SelectedIndex)
+            {
+                case Mp4Codec.H264:
+                    return @"libx264";
+                case Mp4Codec.H265:
+                    return @"libx265";
+                case Mp4Codec.H264_nvenc:
+                    return @"h264_nvenc";
+                case Mp4Codec.Hevc_nvenc:
+                    return @"hevc_nvenc";
+                case Mp4Codec.H264_amf:
+                    return @"h264_amf";
+                case Mp4Codec.Hevc_amf:
+                    return @"hevc_amf";
+                default:
+                    return @"libx264";
+            }
         }
 
         private void mp4Box_SelectedIndexChanged(object sender, EventArgs e)

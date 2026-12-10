@@ -510,7 +510,9 @@ namespace WebMConverter
         H264 = 0,
         H265 = 1,
         H264_nvenc = 2,
-        Hevc_nvenc = 3
+        Hevc_nvenc = 3,
+        H264_amf = 4,
+        Hevc_amf = 5
     }
 
     public static class Extensions
