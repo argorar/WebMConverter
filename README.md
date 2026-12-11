@@ -260,6 +260,10 @@ Drag and drop two or more video files inside the application, select what do you
 
 ## Changelog
 
+#### Versión 3.45.2
+
+* Improve calculation to limited size clips.
+
 #### Version 3.45.1
 
 * Add new options to convert MP4 using hardware acceleration to AMD [request](https://github.com/argorar/WebMConverter/issues/117)

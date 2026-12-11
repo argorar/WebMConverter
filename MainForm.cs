@@ -71,10 +71,10 @@ namespace WebMConverter
 
         /// <summary>
         /// {0} is video bitrate
-        /// {1} is ' -fs XM' if X MB limit enabled otherwise blank
+        /// {1} is the optional rate constraint
         /// </summary>
-        private const string ConstantVideoArgumentsWebm = " {2} -b:v {0}k -qcomp 0{1}";
-        private const string ConstantVideoArgumentsMp4 = " {2} -b:v {0}k{1} ";
+        private const string ConstantVideoArgumentsWebm = " {1} -b:v {0}k -qcomp 0";
+        private const string ConstantVideoArgumentsMp4 = " {1} -b:v {0}k ";
         /// <summary>
         /// {0} is audio bitrate
         /// </summary>
@@ -2513,15 +2513,14 @@ namespace WebMConverter
             if (encodingMode == EncodingMode.Constant)
             {
                 float limit = 0;
-                var limitTo = string.Empty;
+                var hasSizeLimit = false;
                 if (!string.IsNullOrWhiteSpace(boxLimit.Text))
                 {
                     if (!float.TryParse(boxLimit.Text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out limit))
                         throw new ArgumentException("Invalid size limit!");
 
                     limit = limit * 1024 * 1024;
-
-                    limitTo = $@" -fs {(int)limit}";
+                    hasSizeLimit = true;
                 }
 
                 var audiobitrate = 0;
@@ -2550,27 +2549,26 @@ namespace WebMConverter
                     videobitrate = int.Parse(boxBitrate.Text);
                     maxbitrate = $@"  -minrate:v {videobitrate}k -maxrate:v {videobitrate}k ";
                 }
-                else if (limitTo != string.Empty)
+                if (hasSizeLimit)
                 {
                     var duration = GetDuration();
+                    if (duration <= 0)
+                        throw new ArgumentException("Could not estimate the video duration to apply the size limit.");
 
-                    if (duration > 0)
-                        videobitrate = (int)(limit / duration / 1024 * 8) - audiobitrate;
+                    var videoBitrateForLimit = (int)(limit * 0.95 * 8 / duration / 1000) - audiobitrate;
+                    videobitrate = string.IsNullOrWhiteSpace(boxBitrate.Text)
+                        ? videoBitrateForLimit
+                        : Math.Min(videobitrate, videoBitrateForLimit);
+
+                    if (!string.IsNullOrWhiteSpace(boxBitrate.Text))
+                        maxbitrate = $@" -minrate:v {videobitrate}k -maxrate:v {videobitrate}k ";
 
                     if (videobitrate < 0)
                         throw new ArgumentException("Your size constraints are too tight! Trim your video or lower your audio bitrate.");
-
-                    
-                    if (Filters.Rate != null)
-                    {
-                        videobitrate = (int)((limit / duration) * 0.8) - audiobitrate;
-                        maxbitrate = $@" -maxrate:v {videobitrate}k ";
-                    }
-                        
                 }
 
                 var ConstantVideoArguments = checkMP4.Checked ? ConstantVideoArgumentsMp4 : ConstantVideoArgumentsWebm;
-                qualityarguments = string.Format(ConstantVideoArguments, videobitrate, limitTo, maxbitrate);
+                qualityarguments = string.Format(ConstantVideoArguments, videobitrate, maxbitrate);
                 if (audiobitrate != 0)
                     qualityarguments += string.Format(ConstantAudioArguments, audiobitrate);
 
