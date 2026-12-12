@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="WebM for Lazys: download, trim, edit and convert video on Windows with a simple interface for FFmpeg and AviSynth.">
+  <title>WebM for Lazys</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f1f3f6;
+      --paper-deep: #e4e9ed;
+      --ink: #192126;
+      --muted: #56636b;
+      --line: #d0d8dd;
+      --accent: #0b6671;
+      --accent-soft: #d9eaec;
+      --panel: #fbfcfd;
+      --dark: #07191f;
+      --radius: 12px;
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+    body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.55; }
+    a { color: inherit; text-underline-offset: 3px; }
+    a:hover { color: var(--accent); }
+    .wrap { width: min(1160px, calc(100% - 48px)); margin-inline: auto; }
+    .topbar { height: 68px; border-bottom: 1px solid var(--line); display: flex; align-items: center; }
+    .nav { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand { font-size: 16px; font-weight: 600; text-decoration: none; letter-spacing: .005em; }
+    .brand-mark { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 8px; border-radius: 6px; background: var(--accent); color: white; font: 500 12px/1 Consolas, monospace; vertical-align: -2px; }
+    .navlinks { display: flex; align-items: center; gap: 24px; font-size: 14px; color: var(--muted); }
+    .navlinks a { text-decoration: none; }
+    .navlinks .download-link { color: var(--ink); border-bottom: 1px solid var(--accent); padding-block: 4px; }
+    .hero { display: grid; grid-template-columns: .84fr 1.16fr; align-items: center; gap: 56px; padding-block: 76px 84px; }
+    .eyebrow { color: var(--accent); font: 500 13px/1.4 Consolas, monospace; margin: 0 0 20px; }
+    h1 { max-width: 540px; font-size: clamp(42px, 5.5vw, 68px); font-weight: 500; letter-spacing: -.045em; line-height: 1.04; margin: 0; }
+    .intro { color: var(--muted); font-size: 18px; line-height: 1.55; max-width: 460px; margin: 22px 0 28px; }
+    .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .button { min-height: 46px; padding: 11px 18px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; text-decoration: none; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
+    .button-primary { color: #fff; background: var(--accent); border: 1px solid var(--accent); }
+    .button-primary:hover { color: #fff; background: #084d57; }
+    .button-secondary { background: transparent; border: 1px solid #bac5cb; }
+    .button-secondary:hover { background: var(--panel); }
+    .compat { color: var(--muted); font-size: 13px; margin: 20px 0 0; }
+    .project-stats { display: flex; align-items: stretch; gap: 0; max-width: 380px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .project-stat { display: flex; flex-direction: column; gap: 4px; min-width: 128px; text-decoration: none; }
+    .project-stat + .project-stat { margin-left: 24px; padding-left: 24px; border-left: 1px solid var(--line); }
+    .project-stat strong { color: var(--ink); font-size: 19px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .project-stat span { color: var(--muted); font-size: 12px; }
+    .project-stat:hover strong { color: var(--accent); }
+    .editor { position: relative; background: var(--dark); border-radius: 14px; padding: 14px; box-shadow: 0 16px 40px #07191f20; }
+    .editor-bar { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 12px; color: #b5c0bd; font: 12px/1.4 Consolas, monospace; }
+    .editor-bar span:last-child { color: #83cbd0; }
+    .editor img { display: block; width: 100%; aspect-ratio: 1.62; object-fit: cover; object-position: center; border-radius: 7px; background: #cbd4d8; }
+    .editor-foot { display: flex; justify-content: space-between; gap: 16px; padding: 12px 4px 1px; color: #c5cecb; font: 12px/1.4 Consolas, monospace; }
+    .editor-foot span:last-child { color: #a5c7ca; }
+    .section { border-top: 1px solid var(--line); padding-block: 72px; }
+    .section-head { display: grid; grid-template-columns: .7fr 1.3fr; gap: 48px; align-items: end; margin-bottom: 36px; }
+    .section-kicker { color: var(--accent); font: 500 12px/1.5 Consolas, monospace; margin: 0 0 12px; }
+    h2 { font-size: clamp(28px, 3.3vw, 40px); font-weight: 500; letter-spacing: -.035em; line-height: 1.12; margin: 0; }
+    .section-lede { max-width: 560px; color: var(--muted); font-size: 16px; margin: 0; }
+    .workflow { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+    .step { min-height: 206px; padding: 24px; }
+    .step + .step { border-left: 1px solid var(--line); }
+    .step-number { color: var(--accent); font: 13px Consolas, monospace; }
+    h3 { font-size: 19px; line-height: 1.25; font-weight: 500; margin: 28px 0 8px; }
+    .step p, .feature p { font-size: 14px; color: var(--muted); margin: 0; }
+    .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+    .feature { min-height: 168px; padding: 22px 24px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .feature h3 { margin: 0 0 8px; }
+    .feature-index { color: var(--accent); font: 12px Consolas, monospace; margin: 0 0 18px; }
+    .extra-list { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 64px; margin-top: 36px; }
+    .extra-list p { color: var(--muted); margin: 0; font-size: 14px; }
+    .extra-list strong { color: var(--ink); font-weight: 500; }
+    .key { display: inline-block; border: 1px solid #c1cbd0; border-bottom-width: 2px; border-radius: 5px; background: #f5f7f8; color: var(--ink); padding: 1px 6px; font: 12px/1.6 Consolas, monospace; white-space: nowrap; }
+    .release { background: var(--dark); color: #eef1ec; border-radius: var(--radius); padding: 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 36px; scroll-margin-top: 88px; }
+    .release .section-kicker { color: #83cbd0; }
+    .release p { color: #c3d0d3; margin: 0; font-size: 14px; }
+    .release h3 { margin: 8px 0 12px; font-size: 24px; }
+    .release ul { margin: 12px 0 0; padding-left: 20px; color: #c3d0d3; font-size: 14px; }
+    .release li + li { margin-top: 8px; }
+    .release a { color: #9bdde0; }
+    .release-side { border-left: 1px solid #3b4340; padding-left: 32px; }
+    .release-side h3 { font: 500 15px Consolas, monospace; }
+    .release-side p + h3 { margin-top: 24px; }
+    .requirements { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+    .requirements span { border: 1px solid #405158; border-radius: 6px; color: #d1dcdf; padding: 5px 9px; font-size: 12px; }
+    .footer { border-top: 1px solid var(--line); padding-block: 24px 36px; display: flex; justify-content: space-between; gap: 20px; color: var(--muted); font-size: 13px; }
+    .footer a { color: var(--ink); }
+    .detail-list { display: flex; flex-direction: column; }
+    .detail-card { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center; gap: 40px; padding: 32px 0; border-bottom: 1px solid var(--line); }
+    .detail-card:first-child { padding-top: 0; }
+    .detail-card:last-child { border-bottom: 0; }
+    .detail-card:nth-child(even) .detail-image { grid-column: 2; grid-row: 1; }
+    .detail-card:nth-child(even) .detail-copy { grid-column: 1; grid-row: 1; }
+    .detail-image { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #e5eaee; }
+    .detail-image img { display: block; width: 100%; height: auto; max-height: 360px; object-fit: contain; }
+    .detail-image.contain img { padding: 0; }
+    .detail-copy { padding: 8px 12px; }
+    .detail-copy h3 { margin: 0 0 8px; }
+    .detail-copy p, .detail-copy li { color: var(--muted); font-size: 14px; }
+    .detail-copy p { margin: 0; }
+    .detail-copy ul { margin: 12px 0 0; padding-left: 18px; }
+    .detail-copy li + li { margin-top: 6px; }
+    .detail-copy code { color: var(--ink); background: #edf2f4; border-radius: 4px; padding: 2px 5px; font-size: 12px; }
+    .more-operations { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 36px; }
+    .more-operations article { border-top: 2px solid var(--accent); padding-top: 14px; }
+    .more-operations h3 { margin: 0 0 8px; font-size: 17px; }
+    .more-operations p { margin: 0; color: var(--muted); font-size: 14px; }
+    .rife-note { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 28px; padding: 20px 24px; border: 1px solid #c7dadd; border-radius: var(--radius); background: #eaf2f3; }
+    .rife-note h3 { margin: 0 0 4px; font-size: 16px; }
+    .rife-note p { margin: 0; color: var(--muted); font-size: 14px; }
+    .rife-note a { flex: 0 0 auto; color: var(--accent); font-size: 14px; font-weight: 500; }
+    .scroll-reveal { opacity: 0; transform: translateY(14px); transition: opacity 420ms cubic-bezier(.22, 1, .36, 1), transform 420ms cubic-bezier(.22, 1, .36, 1); transition-delay: var(--reveal-delay, 0ms); }
+    .scroll-reveal.is-visible { opacity: 1; transform: translateY(0); }
+    @media (max-width: 800px) {
+      .hero { grid-template-columns: 1fr; gap: 36px; padding-block: 56px 64px; }
+      .hero-copy { max-width: 620px; }
+      .section-head { grid-template-columns: 1fr; gap: 16px; }
+      .feature-grid { grid-template-columns: repeat(2, 1fr); }
+      .detail-card { gap: 24px; }
+      .more-operations { grid-template-columns: 1fr; gap: 20px; }
+      .workflow { grid-template-columns: 1fr; }
+      .step { min-height: auto; }
+      .step + .step { border-left: 0; border-top: 1px solid var(--line); }
+      .step h3 { margin-top: 16px; }
+    }
+    @media (max-width: 560px) {
+      .wrap { width: min(100% - 32px, 1160px); }
+      .topbar { height: 60px; }
+      .navlinks { gap: 14px; font-size: 13px; }
+      .navlinks a:first-child { display: none; }
+      .hero { padding-block: 48px 56px; }
+      h1 { font-size: 44px; }
+      .intro { font-size: 16px; }
+      .section { padding-block: 52px; }
+      .feature-grid { grid-template-columns: 1fr; }
+      .feature { min-height: 0; }
+      .extra-list { grid-template-columns: 1fr; gap: 14px; }
+      .release { grid-template-columns: 1fr; padding: 24px; gap: 24px; }
+      .rife-note { align-items: flex-start; flex-direction: column; gap: 12px; }
+      .detail-card { grid-template-columns: 1fr; gap: 16px; padding: 24px 0; }
+      .detail-card:nth-child(even) .detail-image { grid-column: 1; grid-row: 1; }
+      .detail-card:nth-child(even) .detail-copy { grid-column: 1; grid-row: 2; }
+      .detail-image img { max-height: 340px; }
+      .release-side { border-left: 0; border-top: 1px solid #3b4340; padding: 20px 0 0; }
+      .footer { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: .01ms !important; }
+      .scroll-reveal { opacity: 1; transform: none; transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="wrap nav" aria-label="Primary navigation">
+      <a class="brand" href="#home">WebM for Lazys</a>
+      <div class="navlinks">
+        <a href="#tools">Tools</a>
+        <a href="#more-tools">More features</a>
+        <a href="#version-3452">Release notes</a>
+        <a class="download-link" href="https://github.com/argorar/WebMConverter/releases/latest">Download</a>
+      </div>
+    </nav>
+  </header>
+  <main id="home">
+    <section class="wrap hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">VIDEO EDITING · WINDOWS</p>
+        <h1 id="hero-title">From clip to WebM, without the command line</h1>
+        <p class="intro">Download, trim and transform videos from one interface. WebM for Lazys brings FFmpeg and AviSynth together so you can edit precisely and convert to the format you need.</p>
+        <div class="actions">
+          <a class="button button-primary" href="https://github.com/argorar/WebMConverter/releases/latest">Download the latest version</a>
+          <a class="button button-secondary" href="https://github.com/argorar/WebMConverter#webm-for-lazys-features">Read the full documentation</a>
+        </div>
+        <p class="compat">Free and open source · Windows · .NET Framework 4.8 · AviSynth 2.6 (32-bit)</p>
+        <div class="project-stats" aria-label="GitHub project statistics">
+          <a class="project-stat" href="https://github.com/argorar/WebMConverter" title="Live GitHub repository star count"><strong id="star-count" aria-live="polite">—</strong><span>GitHub stars</span></a>
+          <a class="project-stat" href="https://github.com/argorar/WebMConverter/releases" title="Total downloads of GitHub release assets"><strong id="download-count" aria-live="polite">—</strong><span>release downloads</span></a>
+        </div>
+      </div>
+      <div class="editor" aria-label="WebM for Lazys video editing interface">
+        <div class="editor-bar"><span>WebM for Lazys / Processing</span><span>Preview</span></div>
+        <img src="../img/trim.JPG" alt="WebM for Lazys interface showing the video preview and trim controls">
+        <div class="editor-foot"><span>00:00:12.480 — 00:00:18.200</span><span>1920 × 1080</span></div>
+      </div>
+    </section>
+
+    <section class="section" id="workflow">
+      <div class="wrap">
+        <div class="section-head">
+          <div><p class="section-kicker">A SIMPLE WORKFLOW</p><h2>Prepare a clip, then keep editing</h2></div>
+          <p class="section-lede">Open a file or download a clip, choose the parts to keep, and preview your edits before converting.</p>
+        </div>
+        <div class="workflow">
+          <article class="step"><span class="step-number">01 / IMPORT</span><h3>Open or download</h3><p>Load local files or download from more than 1,000 supported sites. Choose where to save and which format to use.</p></article>
+          <article class="step"><span class="step-number">02 / EDIT</span><h3>Make each edit</h3><p>Trim one or several segments, frame the subject, and adjust text, speed, color, audio and more.</p></article>
+          <article class="step"><span class="step-number">03 / EXPORT</span><h3>Convert</h3><p>Export WebM or MP4 and control the output size.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="tools">
+      <div class="wrap">
+        <div class="section-head">
+          <div><p class="section-kicker">EDITING TOOLS</p><h2>Tools for every part of a clip</h2></div>
+          <p class="section-lede">Direct controls for common edits, plus dynamic filters for changes that apply only to the section that needs them.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature"><p class="feature-index">01</p><h3>Trim and split</h3><p>Trim precisely, make multiple cuts, and jump to an exact frame or timestamp.</p></article>
+          <article class="feature"><p class="feature-index">02</p><h3>Crop and track</h3><p>Crop freely or by aspect ratio; dynamic crop follows an object through the video.</p></article>
+          <article class="feature"><p class="feature-index">03</p><h3>Shape motion</h3><p>Change the speed of a section with dynamic points, reverse or rotate a clip, create loops, or stabilize footage.</p></article>
+          <article class="feature"><p class="feature-index">04</p><h3>Improve the image</h3><p>Apply lighting filters, adjust gamma, contrast and saturation, reduce noise, or deinterlace.</p></article>
+          <article class="feature"><p class="feature-index">05</p><h3>Edit regions and layers</h3><p>Blur multiple areas, add text and subtitles, overlay a logo, or arrange videos in a grid. You can also add fades and voice-over audio.</p></article>
+          <article class="feature"><p class="feature-index">06</p><h3>Shape the audio</h3><p>Disable or delay audio, mix tracks, amplify volume, and add voice-over audio during processing.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="more-tools">
+      <div class="wrap">
+        <div class="section-head">
+          <div><p class="section-kicker">TOOLS IN DETAIL</p><h2>Fine controls for focused edits</h2></div>
+          <p class="section-lede">Go beyond the main filters with frame-level controls, guided downloads, selective blur, and tools for comparing and delivering clips.</p>
+        </div>
+        <div class="detail-list">
+          <article class="detail-card">
+            <div class="detail-image contain"><img src="../img/download.JPG" alt="WebM for Lazys download field with a video URL and Download button"></div>
+            <div class="detail-copy">
+              <h3>Download and jump to a segment</h3>
+              <p>Paste a video URL, choose a default save location, then load the download into the editor. Downloads are supported from more than 1,000 sites.</p>
+              <ul>
+                <li>Append <code>@*start-end</code> to a supported YouTube URL to download only that time range.</li>
+                <li>Choose automatic best quality or select the format yourself.</li>
+              </ul>
+            </div>
+          </article>
+          <article class="detail-card">
+            <div class="detail-image"><img src="../img/crop.JPG" alt="Crop tool showing a selected area and its new output resolution"></div>
+            <div class="detail-copy">
+              <h3>Set the frame exactly</h3>
+              <p>Set an exact output size or choose a ratio such as 16:9 or 9:16. Preview the new resolution while you adjust the crop.</p>
+              <ul>
+                <li>Use arrow keys to move the crop, Shift for larger steps, and Alt plus arrows to resize.</li>
+                <li>Hold Ctrl while resizing to preserve the aspect ratio; use the timeline wheel to move by frame.</li>
+                <li>Dynamic Crop records reframing as you follow a moving subject; its output dimensions must be even.</li>
+              </ul>
+            </div>
+          </article>
+          <article class="detail-card">
+            <div class="detail-image"><img src="../img/caption.JPG" alt="Caption editor with font, color, and start and end frame controls"></div>
+            <div class="detail-copy">
+              <h3>Place text and blur private areas</h3>
+              <p>Set caption font, color, size, position, and the frames where it appears. The Blur filter handles several regions with live preview.</p>
+              <ul>
+                <li>Move and resize blur boxes with the mouse or keyboard, and set strength from 1 to 50 for each box.</li>
+                <li>Limit a blur to a frame range; works in both AviSynth and FFmpeg-only modes.</li>
+              </ul>
+            </div>
+          </article>
+          <article class="detail-card">
+            <div class="detail-image"><img src="../img/options.png" alt="Drop options dialog offering Merge or Convert for multiple videos"></div>
+            <div class="detail-copy">
+              <h3>Compare, merge, and batch convert</h3>
+              <p>Drop multiple videos into the app to choose a merge or conversion workflow. Reuse the current settings across a batch.</p>
+              <ul>
+                <li>Merge clips with matching codecs, dimensions, and length.</li>
+                <li>Build a horizontal or vertical comparison grid from clips with matching codecs, dimensions, and length.</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+        <div class="more-operations">
+          <article><h3>Shape motion over time</h3><p>Set speed at unlimited points, create forward-and-reverse loops, rotate clips, and stabilize shaky footage.</p></article>
+          <article><h3>Adjust the image</h3><p>Start with a lighting preset or tune gamma, contrast, and saturation. Resize, reverse, add fades, denoise, or deinterlace.</p></article>
+          <article><h3>Work with sound and tracks</h3><p>Select subtitle and audio tracks, mix up to two audio tracks, amplify or delay sound, add a Dub audio track, or disable audio.</p></article>
+        </div>
+        <aside class="rife-note">
+          <div><h3>Optional RIFE frame interpolation</h3><p>Place rife-ncnn-vulkan.exe next to the rife-v4.25 model, then choose that folder in General. Set Target FPS in Advanced to interpolate toward 60 or 120 FPS with a supported Vulkan GPU.</p></div>
+          <a href="https://github.com/TNTwise/rife-ncnn-vulkan/releases">RIFE setup and downloads</a>
+        </aside>
+      </div>
+    </section>
+    <section class="section" aria-labelledby="release-title">
+      <div class="wrap">
+        <div class="release" id="version-3452">
+          <div>
+            <p class="section-kicker">RELEASE NOTES · 3.45.2</p>
+            <h3 id="release-title">WebM for Lazys 3.45.2</h3>
+            <p>Improved size calculation for clips with a size limit.</p>
+            <ul>
+              <li>Improved output size calculation for clips with a size limit.</li>
+            </ul>
+          </div>
+          <div class="release-side">
+            <h3 id="version-3451">Version 3.45.1</h3>
+            <p>Added options for converting to MP4 with AMD hardware acceleration, following a community request.</p>
+            <h3 id="version-3450">Version 3.45.0</h3>
+            <p>Added the <a href="#tools">Blur</a> filter for multiple rectangular regions, with live preview and frame ranges, plus RIFE interpolation with GPU acceleration.</p>
+            <p style="margin-top:20px"><a href="https://github.com/argorar/WebMConverter/blob/master/README.md#changelog">View the full changelog on GitHub</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap footer">
+    <span>WebM for Lazys · An interface for editing and converting video with FFmpeg and AviSynth.</span>
+    <span><a href="https://github.com/argorar/WebMConverter">Source code</a> · MIT License</span>
+  </footer>
+  <script>
+    (() => {
+      const repository = "https://api.github.com/repos/argorar/WebMConverter";
+      const starCount = document.getElementById("star-count");
+      const downloadCount = document.getElementById("download-count");
+      const formatCount = value => new Intl.NumberFormat("en-US").format(value);
+
+      async function getJson(url) {
+        const response = await fetch(url, { headers: { Accept: "application/vnd.github+json" } });
+        if (!response.ok) throw new Error("GitHub stats are unavailable");
+        return response.json();
+      }
+
+      async function getReleaseDownloads() {
+        let total = 0;
+        let page = 1;
+        while (true) {
+          const releases = await getJson(`${repository}/releases?per_page=100&page=${page}`);
+          for (const release of releases) {
+            for (const asset of release.assets) total += asset.download_count;
+          }
+          if (releases.length < 100) return total;
+          page += 1;
+        }
+      }
+
+      Promise.all([getJson(repository), getReleaseDownloads()])
+        .then(([repo, downloads]) => {
+          starCount.textContent = formatCount(repo.stargazers_count);
+          downloadCount.textContent = formatCount(downloads);
+        })
+        .catch(() => {
+          starCount.textContent = "—";
+          downloadCount.textContent = "—";
+        });
+    })();
+  </script>
+  <script>
+    (() => {
+      if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      const targets = new Set(document.querySelectorAll(".section"));
+      const staggerGroups = [
+        ".workflow > .step",
+        ".feature-grid > .feature",
+        ".extra-list > p",
+        ".detail-list > .detail-card",
+        ".more-operations > article",
+        ".rife-note"
+      ];
+
+      for (const selector of staggerGroups) {
+        document.querySelectorAll(selector).forEach((element, index) => {
+          element.style.setProperty("--reveal-delay", `${Math.min(index, 5) * 55}ms`);
+          targets.add(element);
+        });
+      }
+
+      const observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      }, { threshold: 0.08, rootMargin: "0px 0px -32px 0px" });
+
+      targets.forEach(element => {
+        element.classList.add("scroll-reveal");
+        observer.observe(element);
+      });
+    })();
+  </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
